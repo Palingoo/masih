@@ -7,9 +7,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -44,34 +42,33 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(36, 48, 36, 48)
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
+        content = LinearLayout(this)
+        content.orientation = LinearLayout.VERTICAL
+        content.setPadding(36, 48, 36, 48)
+        content.gravity = Gravity.CENTER_HORIZONTAL
         setContentView(ScrollView(this).apply { addView(content) })
         refresh()
     }
 
     private fun pages(): List<File> = pagesDir.listFiles()?.sortedBy { it.name } ?: emptyList()
 
-    private fun btn(text: String, onClick: () -> Unit): Button = Button(this).apply {
-        this.text = text
-        setOnClickListener { onClick() }
+    private fun btn(label: String, onClick: () -> Unit): Button {
+        val b = Button(this)
+        b.text = label
+        b.setOnClickListener { onClick() }
+        return b
     }
 
     private fun refresh() {
         content.removeAllViews()
-        content.addView(TextView(this).apply {
-            text = "ماسح ومستخرج نصوص"
-            textSize = 22f
-            gravity = Gravity.CENTER
-        })
-        content.addView(TextView(this).apply {
-            text = "كل المعالجة تتم على جهازك، بدون إنترنت ولا تتبع"
-            textSize = 12f
-            gravity = Gravity.CENTER
-        })
+        val title = TextView(this)
+        title.text = "ماسح ومستخرج نصوص"
+        title.textSize = 22f
+        content.addView(title)
+        val sub = TextView(this)
+        sub.text = "كل المعالجة تتم على جهازك، بدون إنترنت ولا تتبع"
+        sub.textSize = 12f
+        content.addView(sub)
         content.addView(btn("التقاط صورة") { camera.launch(Intent(this, CameraActivity::class.java)) })
         content.addView(btn("اختيار صورة من المعرض") {
             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -82,18 +79,22 @@ class MainActivity : AppCompatActivity() {
 
         val list = pages()
         if (list.isNotEmpty()) {
-            content.addView(TextView(this).apply { text = "الصفحات:"; textSize = 14f })
+            val hdr = TextView(this)
+            hdr.text = "الصفحات:"
+            hdr.textSize = 14f
+            content.addView(hdr)
             list.forEachIndexed { i, f ->
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(TextView(this).apply {
-                    text = "صفحة ${i + 1}"
-                    textSize = 14f
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                })
-                row.addView(Button(this).apply {
-                    text = "حذف"
-                    setOnClickListener { f.delete(); refresh() }
-                })
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                val tv = TextView(this)
+                tv.text = "صفحة ${i + 1}"
+                tv.textSize = 14f
+                tv.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                row.addView(tv)
+                val del = Button(this)
+                del.text = "حذف"
+                del.setOnClickListener { f.delete(); refresh() }
+                row.addView(del)
                 content.addView(row)
             }
             content.addView(btn("مسح كل الصفحات") {
@@ -107,7 +108,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val f = File(pagesDir, "page_${System.currentTimeMillis()}.jpg")
             withContext(Dispatchers.IO) {
-                contentResolver.openInputStream(uri).use { i -> f.outputStream().use { o -> i!!.copyTo(o) } }
+                val input = contentResolver.openInputStream(uri)
+                if (input != null) {
+                    input.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                }
             }
             refresh()
         }
@@ -119,21 +123,30 @@ class MainActivity : AppCompatActivity() {
             try {
                 val tmp = File(cacheDir, "import.pdf")
                 withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(uri).use { i -> tmp.outputStream().use { o -> i!!.copyTo(o) } }
+                    val input = contentResolver.openInputStream(uri)
+                    if (input != null) {
+                        input.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                    }
                 }
-                var text = PdfUtil.extractText(tmp)
+                val text = PdfUtil.extractText(tmp)
                 if (text.length > 20) {
                     showText(text)
                     return@launch
                 }
                 val n = PdfUtil.pageCount(tmp)
-                if (n == 0) { toast("ما قدرت أقرأ الملف"); refresh(); return@launch }
+                if (n == 0) {
+                    toast("ما قدرت أقرأ الملف")
+                    refresh()
+                    return@launch
+                }
                 val sb = StringBuilder()
                 for (i in 0 until n) {
                     progress("OCR صفحة ${i + 1} من $n…")
-                    val bmp = PdfUtil.renderPage(this@MainActivity, tmp, i) ?: continue
-                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, File(pagesDir, "page_${System.currentTimeMillis()}_$i.jpg").outputStream())
-                    sb.append(engine.recognize(bmp)).append("\n\n")
+                    val bmp = PdfUtil.renderPage(this@MainActivity, tmp, i)
+                    if (bmp != null) {
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, File(pagesDir, "page_${System.currentTimeMillis()}_$i.jpg").outputStream())
+                        sb.append(engine.recognize(bmp)).append("\n\n")
+                    }
                 }
                 showText(sb.toString().trim())
             } catch (e: Exception) {
@@ -145,14 +158,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun runOcr() {
         val list = pages()
-        if (list.isEmpty()) { toast("أضف صفحة أولاً"); return }
+        if (list.isEmpty()) {
+            toast("أضف صفحة أولاً")
+            return
+        }
         lifecycleScope.launch {
             val sb = StringBuilder()
             try {
                 list.forEachIndexed { i, f ->
                     progress("OCR صفحة ${i + 1} من ${list.size}…")
                     val bmp = BitmapFactory.decodeFile(f.absolutePath)
-                    sb.append(engine.recognize(bmp)).append("\n\n")
+                    if (bmp != null) sb.append(engine.recognize(bmp)).append("\n\n")
                 }
                 showText(sb.toString().trim())
             } catch (e: Exception) {
@@ -164,17 +180,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun exportPdf() {
         val list = pages()
-        if (list.isEmpty()) { toast("أضف صفحة أولاً"); return }
+        if (list.isEmpty()) {
+            toast("أضف صفحة أولاً")
+            return
+        }
         lifecycleScope.launch {
             progress("جاري إنشاء PDF…")
             val out = File(File(filesDir, "docs"), "scan_${System.currentTimeMillis()}.pdf")
             PdfUtil.export(list, out)
             val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", out)
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            val share = Intent(Intent.ACTION_SEND)
+            share.type = "application/pdf"
+            share.putExtra(Intent.EXTRA_STREAM, uri)
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             refresh()
             startActivity(Intent.createChooser(share, "مشاركة PDF"))
         }
@@ -182,13 +200,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showText(text: String) {
         content.removeAllViews()
-        val et = EditText(this).apply {
-            this.setText(text)
-            textSize = 16f
-            isFocusable = true
-            isTextSelectable = true
-            minHeight = 400
-        }
+        val et = EditText(this)
+        et.setText(text)
+        et.textSize = 16f
+        et.isFocusable = true
+        et.isTextSelectable = true
+        et.minimumHeight = 400
         content.addView(et)
         content.addView(btn("نسخ الكل") {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -196,7 +213,9 @@ class MainActivity : AppCompatActivity() {
             toast("تم النسخ")
         })
         content.addView(btn("مشاركة النص") {
-            val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, et.text.toString()) }
+            val i = Intent(Intent.ACTION_SEND)
+            i.type = "text/plain"
+            i.putExtra(Intent.EXTRA_TEXT, et.text.toString())
             startActivity(Intent.createChooser(i, "مشاركة"))
         })
         content.addView(btn("رجوع") { refresh() })
@@ -204,11 +223,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun progress(msg: String) {
         content.removeAllViews()
-        content.addView(TextView(this).apply {
-            text = msg
-            textSize = 16f
-            gravity = Gravity.CENTER
-        })
+        val tv = TextView(this)
+        tv.text = msg
+        tv.textSize = 16f
+        content.addView(tv)
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()

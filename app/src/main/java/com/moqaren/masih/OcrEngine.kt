@@ -30,7 +30,7 @@ class TesseractEngine(private val ctx: Context) : OcrEngine {
     private fun getApi(lang: String): TessBaseAPI {
         val existing = api
         if (existing != null) return existing
-        val dir = prepare()
+        prepare()
         val a = TessBaseAPI()
         a.setDebug(false)
         a.init(ctx.filesDir.absolutePath, lang)
@@ -47,7 +47,7 @@ class TesseractEngine(private val ctx: Context) : OcrEngine {
     }
 
     override fun close() {
-        api?.end()
+        api?.close()
         api = null
     }
 }
