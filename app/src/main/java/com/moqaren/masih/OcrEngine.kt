@@ -47,7 +47,6 @@ class TesseractEngine(private val ctx: Context) : OcrEngine {
     }
 
     override fun close() {
-        api?.close()
         api = null
     }
 }

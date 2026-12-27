@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
@@ -59,16 +60,17 @@ class MainActivity : AppCompatActivity() {
         return b
     }
 
+    private fun label(text: String, size: Float): TextView {
+        val v = TextView(this)
+        v.setText(text)
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        return v
+    }
+
     private fun refresh() {
         content.removeAllViews()
-        val title = TextView(this)
-        title.text = "ماسح ومستخرج نصوص"
-        title.textSize = 22f
-        content.addView(title)
-        val sub = TextView(this)
-        sub.text = "كل المعالجة تتم على جهازك، بدون إنترنت ولا تتبع"
-        sub.textSize = 12f
-        content.addView(sub)
+        content.addView(label("ماسح ومستخرج نصوص", 22f))
+        content.addView(label("كل المعالجة تتم على جهازك، بدون إنترنت ولا تتبع", 12f))
         content.addView(btn("التقاط صورة") { camera.launch(Intent(this, CameraActivity::class.java)) })
         content.addView(btn("اختيار صورة من المعرض") {
             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -79,16 +81,11 @@ class MainActivity : AppCompatActivity() {
 
         val list = pages()
         if (list.isNotEmpty()) {
-            val hdr = TextView(this)
-            hdr.text = "الصفحات:"
-            hdr.textSize = 14f
-            content.addView(hdr)
+            content.addView(label("الصفحات:", 14f))
             list.forEachIndexed { i, f ->
                 val row = LinearLayout(this)
                 row.orientation = LinearLayout.HORIZONTAL
-                val tv = TextView(this)
-                tv.text = "صفحة ${i + 1}"
-                tv.textSize = 14f
+                val tv = label("صفحة ${i + 1}", 14f)
                 tv.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 row.addView(tv)
                 val del = Button(this)
@@ -202,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews()
         val et = EditText(this)
         et.setText(text)
-        et.textSize = 16f
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         et.isFocusable = true
         et.isTextSelectable = true
         et.minimumHeight = 400
@@ -224,8 +221,8 @@ class MainActivity : AppCompatActivity() {
     private fun progress(msg: String) {
         content.removeAllViews()
         val tv = TextView(this)
-        tv.text = msg
-        tv.textSize = 16f
+        tv.setText(msg)
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         content.addView(tv)
     }
 
