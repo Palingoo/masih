@@ -202,7 +202,7 @@ class MainActivity : AppCompatActivity() {
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         et.isFocusable = true
         et.isTextSelectable = true
-        et.minimumHeight = 400
+        et.setMinimumHeight(400)
         content.addView(et)
         content.addView(btn("نسخ الكل") {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
