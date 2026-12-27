@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         et.setText(text)
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         et.isFocusable = true
-        et.isTextSelectable = true
+        et.setTextIsSelectable(true)
         et.setMinimumHeight(400)
         content.addView(et)
         content.addView(btn("نسخ الكل") {
