@@ -34,8 +34,12 @@ object PdfUtil {
 
     suspend fun extractText(pdf: File): String = withContext(Dispatchers.IO) {
         try {
-            PDDocument.load(pdf).use { doc ->
+            var doc: PDDocument? = null
+            try {
+                doc = PDDocument.load(pdf)
                 PDFTextStripper().getText(doc).trim()
+            } finally {
+                doc?.close()
             }
         } catch (e: Exception) {
             ""
@@ -43,24 +47,39 @@ object PdfUtil {
     }
 
     suspend fun renderPage(ctx: Context, pdf: File, index: Int, scale: Float = 2f): Bitmap? = withContext(Dispatchers.IO) {
+        var fd: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        var page: PdfRenderer.Page? = null
         try {
-            val fd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
-            PdfRenderer(fd).use { r ->
-                if (index >= r.pageCount) return@withContext null
-                r.openPage(index).use { p ->
-                    val b = Bitmap.createBitmap((p.width * scale).toInt(), (p.height * scale).toInt(), Bitmap.Config.ARGB_8888)
-                    b.eraseColor(Color.WHITE)
-                    p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    b
-                }
-            }
-        } catch (e: Exception) { null }
+            fd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
+            renderer = PdfRenderer(fd)
+            if (index >= renderer.pageCount) return@withContext null
+            page = renderer.openPage(index)
+            val b = Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
+            b.eraseColor(Color.WHITE)
+            page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            b
+        } catch (e: Exception) {
+            null
+        } finally {
+            try { page?.close() } catch (e: Exception) {}
+            try { renderer?.close() } catch (e: Exception) {}
+            try { fd?.close() } catch (e: Exception) {}
+        }
     }
 
     suspend fun pageCount(pdf: File): Int = withContext(Dispatchers.IO) {
+        var fd: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
         try {
-            val fd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
-            PdfRenderer(fd).use { it.pageCount }
-        } catch (e: Exception) { 0 }
+            fd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
+            renderer = PdfRenderer(fd)
+            renderer.pageCount
+        } catch (e: Exception) {
+            0
+        } finally {
+            try { renderer?.close() } catch (e: Exception) {}
+            try { fd?.close() } catch (e: Exception) {}
+        }
     }
 }

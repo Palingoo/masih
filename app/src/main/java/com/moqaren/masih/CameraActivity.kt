@@ -2,8 +2,6 @@ package com.moqaren.masih
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.os.Bundle
 import android.widget.Button
 import android.widget.FrameLayout
@@ -18,7 +16,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -39,8 +36,8 @@ class CameraActivity : AppCompatActivity() {
         val root = FrameLayout(this)
         previewView = PreviewView(this)
         root.addView(previewView)
-        val capture = Button(this).apply { text = "📷 التقاط" }
-        capture.setOnClickListener { capture() }
+        val capture = Button(this).apply { text = "التقاط" }
+        capture.setOnClickListener { capturePhoto() }
         root.addView(capture, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL))
@@ -55,14 +52,15 @@ class CameraActivity : AppCompatActivity() {
         val fut = ProcessCameraProvider.getInstance(this)
         fut.addListener({
             val provider = fut.get()
-            val p = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+            val p = Preview.Builder().build()
+            p.setSurfaceProvider(previewView.surfaceProvider)
             imageCapture = ImageCapture.Builder().build()
             provider.unbindAll()
             provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, p, imageCapture)
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun capture() {
+    private fun capturePhoto() {
         val ic = imageCapture ?: return
         val dir = File(filesDir, "docs/pages").apply { mkdirs() }
         val out = File(dir, "page_${System.currentTimeMillis()}.jpg")
