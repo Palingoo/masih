@@ -56,7 +56,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
+    implementation("com.github.adaptech-cz:tesseract4android:4.9.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
 }
